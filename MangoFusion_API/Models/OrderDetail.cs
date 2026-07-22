@@ -11,7 +11,7 @@ namespace MangoFusion_API.Models
         public int OrderHeaderId { get; set; }
         [Required]
         public int MenuItemId { get; set; }
-        [ForeignKey("MenuItemId")]
+        [ForeignKey("MenuItemId")] 
         public MenuItem? MenuItem { get; set; }
 
         [Required]
