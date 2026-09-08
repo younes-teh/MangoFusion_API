@@ -25,7 +25,17 @@ namespace MangoFusion_API.Controllers
         [HttpGet]
         public IActionResult GetMenuItems()
         {
-            _response.Result = _db.MenuItems.ToList();
+            List<MenuItem> menuItems = _db.MenuItems.ToList();
+
+            List<OrderDetail> orderDetailsWithRatings = _db.OrderDetails.Where(u => u.Rating != null).ToList();
+
+            foreach (var menuItem in menuItems)
+            {
+                var ratings = orderDetailsWithRatings.Where(u => u.MenuItemId == menuItem.Id).Select(u => u.Rating.Value);
+                double avgRating = ratings.Any() ? ratings.Average() : 0;
+                menuItem.Rating = avgRating;
+            }
+            _response.Result = menuItems;
             _response.StatusCode = HttpStatusCode.OK;
             return Ok(_response);
         }
@@ -40,6 +50,12 @@ namespace MangoFusion_API.Controllers
                 return BadRequest(_response);
             }
             MenuItem? menuItem = _db.MenuItems.FirstOrDefault(u => u.Id == id);
+            List<OrderDetail> orderDetailsWithRatings = _db.OrderDetails.Where(u => u.Rating != null && u.MenuItemId == menuItem.Id).ToList();
+
+
+            var ratings = orderDetailsWithRatings.Select(u => u.Rating.Value);
+            double avgRating = ratings.Any() ? ratings.Average() : 0;
+            menuItem.Rating = avgRating;
             _response.Result = menuItem;
             _response.StatusCode = HttpStatusCode.OK;
             return Ok(_response);
@@ -47,7 +63,6 @@ namespace MangoFusion_API.Controllers
 
 
         [HttpPost]
-        [Consumes("multipart/form-data")]
         public async Task<ActionResult<ApiResponse>> CreateMenuItem([FromForm] MenuItemCreateDTO menuItemCreateDTO)
         {
             try
@@ -99,11 +114,6 @@ namespace MangoFusion_API.Controllers
                 else
                 {
                     _response.IsSuccess = false;
-                    _response.StatusCode = HttpStatusCode.BadRequest;
-                    _response.ErrorMessages = ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                        .ToList();
                 }
             }
             catch (Exception ex)
@@ -116,8 +126,7 @@ namespace MangoFusion_API.Controllers
             return BadRequest(_response);
         }
 
-        [HttpPut("{id:int}")]
-        [Consumes("multipart/form-data")]
+        [HttpPut]
         public async Task<ActionResult<ApiResponse>> UpdateMenuItem(int id, [FromForm] MenuItemUpdateDTO menuItemUpdateDTO)
         {
             try
@@ -128,7 +137,6 @@ namespace MangoFusion_API.Controllers
                     {
                         _response.IsSuccess = false;
                         _response.StatusCode = HttpStatusCode.BadRequest;
-                        _response.ErrorMessages = ["L'id de l'URL ne correspond pas à l'id du DTO"];
                         return BadRequest(_response);
                     }
 
@@ -182,11 +190,6 @@ namespace MangoFusion_API.Controllers
                 else
                 {
                     _response.IsSuccess = false;
-                    _response.StatusCode = HttpStatusCode.BadRequest;
-                    _response.ErrorMessages = ModelState.Values
-                        .SelectMany(v => v.Errors)
-                        .Select(e => e.ErrorMessage)
-                        .ToList();
                 }
             }
             catch (Exception ex)
@@ -200,7 +203,7 @@ namespace MangoFusion_API.Controllers
         }
 
 
-        [HttpDelete("{id:int}")]
+        [HttpDelete]
         public async Task<ActionResult<ApiResponse>> DeleteMenuItem(int id)
         {
             try
